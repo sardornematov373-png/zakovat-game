@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#8b1018">
+<title>Zakovat — Savollar g‘ildiragi</title>
+<style>
+:root{--red:#8b1018;--red2:#b51e28;--gold:#f5c65b;--cream:#fff4d8;--ink:#2a1111}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--cream);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(circle at 50% 15%,#54151b 0,#210d12 55%,#10090c 100%);display:flex;justify-content:center;padding:22px 14px 36px}
+.wrap{width:min(100%,850px);text-align:center}
+h1{margin:8px 0 4px;color:var(--gold);font-size:clamp(27px,5vw,42px);letter-spacing:.04em;text-shadow:0 3px 15px #000}
+.sub{margin:0 0 18px;color:#f6dfae}
+.game{background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid rgba(245,198,91,.35);border-radius:24px;padding:clamp(14px,3vw,26px);box-shadow:0 20px 60px #0008}
+.wheel-wrap{position:relative;width:min(82vw,490px);aspect-ratio:1;margin:8px auto 20px}
+canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 18px #0009)}
+.pointer{position:absolute;z-index:2;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:19px solid transparent;border-right:19px solid transparent;border-top:42px solid var(--gold);filter:drop-shadow(0 3px 3px #000)}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:19%;aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#fff0b7,#d99c2f);border:5px solid #6d1119;box-shadow:0 0 0 3px var(--gold),0 4px 12px #0008;display:grid;place-items:center;color:#541018;font-weight:900;font-size:clamp(12px,2vw,18px)}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{border:0;border-radius:999px;padding:13px 22px;font-size:16px;font-weight:800;cursor:pointer;transition:transform .15s,filter .15s}
+button:active{transform:scale(.97)}
+.primary{background:linear-gradient(135deg,#ffe49a,#e9ad3d);color:#481016;box-shadow:0 5px 0 #98651e}
+.secondary{background:#5c2027;color:#ffe8b6;border:1px solid #bd8243}
+button:disabled{opacity:.45;cursor:not-allowed}
+.status{min-height:26px;margin:14px 0 4px;color:#ffdf91;font-weight:700}
+.picked{font-size:14px;color:#e9cfa0;margin:6px 0 0}
+.panel{margin:18px auto 0;max-width:650px;padding:18px;border-radius:18px;background:#fff4dc;color:var(--ink);text-align:left;display:none}
+.panel.show{display:block;animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel h2{margin:0 0 10px;color:#8b1018;font-size:21px}
+.question{font-size:18px;line-height:1.5;font-weight:650}
+.timerline{display:flex;align-items:center;gap:12px;margin:15px 0 10px}
+.timer{font-size:30px;font-weight:900;color:#8b1018;min-width:60px;font-variant-numeric:tabular-nums}
+.track{height:10px;flex:1;background:#e7d5b4;border-radius:99px;overflow:hidden}
+.bar{height:100%;width:100%;background:linear-gradient(90deg,#b51e28,#e4a52f);transition:width 1s linear}
+.answer{display:none;margin:12px 0 0;padding:12px 14px;background:#f4e3bd;border-left:4px solid #b51e28;border-radius:8px;line-height:1.5}
+.answer.show{display:block}
+.small{font-size:12px;color:#d8bd8a;margin-top:17px}
+@media(max-width:480px){body{padding:12px 9px 25px}.game{padding:12px}.wheel-wrap{width:min(88vw,420px)}button{padding:12px 17px;font-size:15px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>✦ ZAKOVAT ✦</h1>
+  <p class="sub">G‘ildirakni aylantiring va savolga javob toping!</p>
+  <section class="game">
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="900" height="900" aria-label="11 bo‘lakli savollar g‘ildiragi"></canvas>
+      <div class="hub">ZAKOVAT</div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="spin">🎯 Aylantirish</button>
+      <button class="secondary" id="reset">↻ Qayta boshlash</button>
+      <button class="secondary" id="sound" aria-pressed="true">🔊 Ovoz: yoqilgan</button>
+    </div>
+    <div class="status" id="status">Boshlash uchun “Aylantirish” tugmasini bosing.</div>
+    <div class="picked" id="picked">Tanlangan raqamlar: hali yo‘q</div>
+    <div class="panel" id="panel">
+      <h2 id="qtitle">1-savol</h2>
+      <div class="question" id="question"></div>
+      <div class="timerline"><div class="timer" id="timer">30</div><div class="track"><div class="bar" id="bar"></div></div></div>
+      <div class="controls" style="justify-content:flex-start">
+        <button class="primary" id="showAnswer">Javobni ko‘rsatish</button>
+      </div>
+      <div class="answer" id="answer"></div>
+    </div>
+  </section>
+  <p class="small">Har bir raqam faqat bir marta tanlanadi. Barcha 11 savol tugagach, qayta boshlashingiz mumkin.</p>
+</main>
+<script>
+const questions = [
+ {q:"Dunyodagi eng katta okean qaysi?",a:"Tinch okeani."},
+ {q:"Qaysi sayyora Quyosh tizimidagi eng katta sayyora hisoblanadi?",a:"Yupiter."},
+ {q:"Bir yil kabisa yili bo‘lishi uchun odatda necha kunda bir marta qo‘shimcha kun qo‘shiladi?",a:"Har 4 yilda (asr yillari uchun alohida qoida bor)."},
+ {q:"O‘zbekistonning eng uzun daryolaridan biri bo‘lgan Amudaryo qadimda yana qanday nom bilan atalgan?",a:"Oks (Oxus)."},
+ {q:"Inson tanasidagi eng katta a’zo qaysi?",a:"Teri."},
+ {q:"Qaysi metall xona haroratida suyuq holatda bo‘ladi?",a:"Simob."},
+ {q:"“Algebra” so‘zi qaysi olimning asari nomidan dunyo tillariga tarqalgan?",a:"Muhammad al-Xorazmiyning “Al-jabr val-muqobala” asaridan."},
+ {q:"Dunyoda tabiiy holda uchraydigan eng qattiq mineral qaysi?",a:"Olmos."},
+ {q:"Qaysi qush orqaga qarab ucha oladi?",a:"Kolibri."},
+ {q:"Suvning kimyoviy formulasi nima?",a:"H₂O."},
+ {q:"Yer yuzidagi eng katta issiq cho‘l qaysi?",a:"Sahroi Kabir (Sahara)."}
+];
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
+const N=11,TAU=Math.PI*2,step=TAU/N;
+const colors=['#8e1520','#d39a36','#6f1721','#edc15b','#a51c27','#bb8130','#79131e','#e0ae4a','#951c28','#c58a32','#70121b'];
+let rotation=0,spinning=false,used=new Set(),current=null,timerId=null,remaining=30,soundOn=true,audioCtx=null;
+const $=id=>document.getElementById(id);
+function draw(){
+ const c=450,r=420;ctx.clearRect(0,0,900,900);
+ for(let i=0;i<N;i++){
+  const a=rotation+i*step-step/2;
+  ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,a,a+step);ctx.closePath();
+  ctx.fillStyle=used.has(i+1)?'#514044':colors[i];ctx.fill();
+  ctx.lineWidth=8;ctx.strokeStyle='#f5d17a';ctx.stroke();
+  ctx.save();ctx.translate(c,c);ctx.rotate(a+step/2);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=used.has(i+1)?'#b8a8a1':'#fff5d8';ctx.font='bold 76px system-ui';
+  ctx.fillText(String(i+1),r*.72,0);ctx.restore();
+ }
+ ctx.beginPath();ctx.arc(c,c,r+1,0,TAU);ctx.lineWidth=15;ctx.strokeStyle='#f5c65b';ctx.stroke();
+}
+function tone(freq=440,duration=.12,type='sine'){
+ if(!soundOn)return;
+ try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.07,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
+}
+function updatePicked(){$('picked').textContent='Tanlangan raqamlar: '+(used.size?[...used].sort((a,b)=>a-b).join(', '):'hali yo‘q')}
+function startTimer(){
+ clearInterval(timerId);remaining=30;$('timer').textContent=remaining;$('bar').style.width='100%';$('answer').classList.remove('show');
+ timerId=setInterval(()=>{remaining--;$('timer').textContent=remaining;$('bar').style.width=(remaining/30*100)+'%';if(remaining<=10&&remaining>0)tone(660,.06);if(remaining<=0){clearInterval(timerId);$('status').textContent='⏰ Vaqt tugadi! Javobni tekshiring.';tone(220,.35,'triangle')}},1000);
+}
+function showQuestion(num){
+ current=num;const item=questions[num-1];$('panel').classList.add('show');$('qtitle').textContent=num+'-savol';$('question').textContent=item.q;$('answer').textContent='Javob: '+item.a;$('answer').classList.remove('show');$('showAnswer').disabled=false;startTimer();
+}
+function spin(){
+ if(spinning)return;
+ const available=[];for(let i=1;i<=N;i++)if(!used.has(i))available.push(i);
+ if(!available.length){$('status').textContent='Barcha savollar tanlandi. Qayta boshlang!';return}
+ spinning=true;$('spin').disabled=true;$('panel').classList.remove('show');clearInterval(timerId);
+ const chosen=available[Math.floor(Math.random()*available.length)];
+ const targetIndex=chosen-1;
+ // pointer at -90 degrees; segment center is rotation + (index+.5)*step
+ const desired=(((-Math.PI/2)-(targetIndex+.5)*step)%TAU+TAU)%TAU;
+ const start=rotation,extra=TAU*(5+Math.floor(Math.random()*3));
+ const delta=extra+((desired-start%TAU+TAU)%TAU),duration=4700,begin=performance.now();
+ function frame(now){
+  const t=Math.min(1,(now-begin)/duration),ease=1-Math.pow(1-t,5);
+  rotation=start+delta*ease;draw();
+  if(t<1){if(Math.floor(t*34)!==Math.floor(Math.max(0,t-.01)*34))tone(280+Math.random()*100,.025,'square');requestAnimationFrame(frame)}
+  else{rotation=desired;draw();spinning=false;$('spin').disabled=false;used.add(chosen);updatePicked();$('status').textContent='🎉 '+chosen+'-raqam tanlandi!';tone(740,.18);setTimeout(()=>tone(980,.2),130);showQuestion(chosen);if(used.size===N)$('status').textContent='Oxirgi savol! Barcha savollar tanlandi.'}
+ }
+ requestAnimationFrame(frame);
+}
+$('spin').addEventListener('click',spin);
+$('showAnswer').addEventListener('click',()=>{$('answer').classList.add('show');$('showAnswer').disabled=true;clearInterval(timerId);tone(520,.16)});
+$('reset').addEventListener('click',()=>{clearInterval(timerId);used.clear();current=null;rotation=0;spinning=false;$('spin').disabled=false;$('panel').classList.remove('show');$('status').textContent='O‘yin qayta boshlandi. Omad!';$('timer').textContent='30';$('bar').style.width='100%';updatePicked();draw();tone(520,.1)});
+$('sound').addEventListener('click',()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 Ovoz: yoqilgan':'🔇 Ovoz: o‘chirilgan';$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)tone(660,.12)});
+draw();updatePicked();
+</script>
+</body>
+</html>
